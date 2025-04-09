@@ -1,0 +1,238 @@
+#[derive(Default)]
+pub struct SmallMap<K: Ord + Eq, V> {
+  items: Vec<(K, V)>,
+}
+
+impl<K: Ord + Eq, V> SmallMap<K, V> {
+  pub fn new() -> Self {
+    SmallMap { items: Vec::new() }
+  }
+
+  pub fn insert(&mut self, key: K, value: V) -> Option<V> {
+    match self.items.binary_search_by(|(k, _)| k.cmp(&key)) {
+      Ok(index) => {
+        let (_, old_value) = std::mem::replace(&mut self.items[index], (key, value));
+        Some(old_value)
+      }
+      Err(index) => {
+        self.items.insert(index, (key, value));
+        None
+      }
+    }
+  }
+
+  pub fn get(&self, key: &K) -> Option<&V> {
+    match self.items.binary_search_by(|(k, _)| k.cmp(&key)) {
+      Ok(index) => Some(&self.items[index].1),
+      Err(_) => None,
+    }
+  }
+
+  pub fn remove(&mut self, key: &K) -> Option<V> {
+    match self.items.binary_search_by(|(k, _)| k.cmp(&key)) {
+      Ok(index) => Some(self.items.remove(index).1),
+      Err(_) => None,
+    }
+  }
+
+  pub fn contains_key(&self, key: &K) -> bool {
+    self.items.binary_search_by(|(k, _)| k.cmp(&key)).is_ok()
+  }
+
+  pub fn len(&self) -> usize {
+    self.items.len()
+  }
+
+  pub fn is_empty(&self) -> bool {
+    self.items.is_empty()
+  }
+
+  pub fn clear(&mut self) {
+    self.items.clear();
+  }
+
+  pub fn iter(&self) -> impl Iterator<Item = &(K, V)> {
+    self.items.iter()
+  }
+
+  pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut (K, V)> {
+    self.items.iter_mut()
+  }
+
+  pub fn keys(&self) -> impl Iterator<Item = &K> {
+    self.items.iter().map(|(k, _)| k)
+  }
+
+  pub fn values(&self) -> impl Iterator<Item = &V> {
+    self.items.iter().map(|(_, v)| v)
+  }
+}
+
+impl<K, V> std::fmt::Debug for SmallMap<K, V>
+where
+    K: std::fmt::Debug + Ord + Eq,
+    V: std::fmt::Debug,
+{
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.debug_map().entries(self.items.iter().map(|(k, v)| (k, v))).finish()
+  }
+}
+
+impl<K: Ord + Eq, V> IntoIterator for SmallMap<K, V> {
+  type Item = (K, V);
+  type IntoIter = std::vec::IntoIter<(K, V)>;
+
+  fn into_iter(self) -> Self::IntoIter {
+    self.items.into_iter()
+  }
+}
+
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn test_insert_and_get() {
+    let mut map = SmallMap::new();
+
+    // Insert key-value pairs
+    assert_eq!(map.insert(1, "a"), None);
+    assert_eq!(map.insert(2, "b"), None);
+
+    // Get values by key
+    assert_eq!(map.get(&1), Some(&"a"));
+    assert_eq!(map.get(&2), Some(&"b"));
+    assert_eq!(map.get(&3), None);
+  }
+
+  #[test]
+  fn test_update_value() {
+    let mut map = SmallMap::new();
+
+    // Insert key-value pairs
+    map.insert(1, "a");
+    map.insert(2, "b");
+
+    // Update value for an existing key
+    assert_eq!(map.insert(1, "updated"), Some("a"));
+
+    // Verify the value has been updated
+    assert_eq!(map.get(&1), Some(&"updated"));
+  }
+
+  #[test]
+  fn test_remove() {
+    let mut map = SmallMap::new();
+
+    // Insert key-value pairs
+    map.insert(1, "a");
+    map.insert(2, "b");
+
+    // Remove a key-value pair
+    assert_eq!(map.remove(&1), Some("a"));
+    assert_eq!(map.get(&1), None);
+    assert_eq!(map.remove(&3), None);
+  }
+
+  #[test]
+  fn test_contains_key() {
+    let mut map = SmallMap::new();
+
+    // Insert key-value pairs
+    map.insert(1, "a");
+    map.insert(2, "b");
+
+    // Check if keys exist
+    assert!(map.contains_key(&1));
+    assert!(map.contains_key(&2));
+    assert!(!map.contains_key(&3));
+  }
+
+  #[test]
+  fn test_len_and_is_empty() {
+    let mut map = SmallMap::new();
+
+    assert_eq!(map.len(), 0);
+    assert!(map.is_empty());
+
+    map.insert(1, "a");
+    assert_eq!(map.len(), 1);
+    assert!(!map.is_empty());
+
+    map.insert(2, "b");
+    assert_eq!(map.len(), 2);
+
+    map.clear();
+    assert_eq!(map.len(), 0);
+    assert!(map.is_empty());
+  }
+
+  #[test]
+  fn test_iter() {
+    let mut map = SmallMap::new();
+
+    map.insert(1, "a");
+    map.insert(2, "b");
+
+    let mut iter = map.iter();
+
+    // Check iter behavior
+    assert_eq!(iter.next(), Some(&(1, "a")));
+    assert_eq!(iter.next(), Some(&(2, "b")));
+    assert_eq!(iter.next(), None);
+  }
+
+  #[test]
+  fn test_keys() {
+    let mut map = SmallMap::new();
+
+    map.insert(1, "a");
+    map.insert(2, "b");
+
+    let keys: Vec<_> = map.keys().collect();
+
+    assert_eq!(keys, vec![&1, &2]);
+  }
+
+  #[test]
+  fn test_values() {
+    let mut map = SmallMap::new();
+
+    map.insert(1, "a");
+    map.insert(2, "b");
+
+    let values: Vec<_> = map.values().collect();
+
+    assert_eq!(values, vec![&"a", &"b"]);
+  }
+
+  #[test]
+  fn test_debug() {
+    let mut map = SmallMap::new();
+
+    map.insert(1, "a");
+    map.insert(2, "b");
+
+    // Testing debug formatting
+    let debug_str = format!("{:?}", map);
+    println!("{}", debug_str);
+    assert!(debug_str.contains("1: \"a\""));
+    assert!(debug_str.contains("2: \"b\""));
+  }
+
+  #[test]
+  fn test_into_iter() {
+    let mut map = SmallMap::new();
+
+    map.insert(1, "a");
+    map.insert(2, "b");
+
+    let mut iter = map.into_iter();
+
+    // Check the items from the IntoIterator
+    assert_eq!(iter.next(), Some((1, "a")));
+    assert_eq!(iter.next(), Some((2, "b")));
+    assert_eq!(iter.next(), None);
+  }
+}
