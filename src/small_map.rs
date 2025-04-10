@@ -1,3 +1,7 @@
+use smallvec::SmallVec;
+
+type Vec<T> = SmallVec<T, 4>;
+
 #[derive(Default)]
 pub struct SmallMap<K: Ord + Eq, V> {
   items: Vec<(K, V)>,
@@ -80,7 +84,7 @@ where
 
 impl<K: Ord + Eq, V> IntoIterator for SmallMap<K, V> {
   type Item = (K, V);
-  type IntoIter = std::vec::IntoIter<(K, V)>;
+  type IntoIter = smallvec::IntoIter<(K, V), 4>;
 
   fn into_iter(self) -> Self::IntoIter {
     self.items.into_iter()
@@ -90,6 +94,7 @@ impl<K: Ord + Eq, V> IntoIterator for SmallMap<K, V> {
 
 #[cfg(test)]
 mod tests {
+  use smallvec::smallvec;
   use super::*;
 
   #[test]
@@ -190,7 +195,7 @@ mod tests {
     map.insert(1, "a");
     map.insert(2, "b");
 
-    let keys: Vec<_> = map.keys().collect();
+    let keys: std::vec::Vec<_> = map.keys().collect();
 
     assert_eq!(keys, vec![&1, &2]);
   }
@@ -202,7 +207,7 @@ mod tests {
     map.insert(1, "a");
     map.insert(2, "b");
 
-    let values: Vec<_> = map.values().collect();
+    let values: std::vec::Vec<&&str> = map.values().collect();
 
     assert_eq!(values, vec![&"a", &"b"]);
   }

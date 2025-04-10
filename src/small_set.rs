@@ -1,3 +1,7 @@
+use smallvec::SmallVec;
+
+type Vec<T> = SmallVec<T, 4>;
+
 #[derive(Default)]
 pub struct SmallSet<T: Ord + Eq> {
   items: Vec<T>,
@@ -51,7 +55,7 @@ impl<T: Ord + Eq> SmallSet<T> {
 
 impl<T: Ord + Eq> IntoIterator for SmallSet<T> {
   type Item = T;
-  type IntoIter = std::vec::IntoIter<T>;
+  type IntoIter = smallvec::IntoIter<T, 4>;
 
   fn into_iter(self) -> Self::IntoIter {
     self.items.into_iter()
