@@ -1,6 +1,8 @@
 use smallvec::SmallVec;
 
-type Vec<T> = SmallVec<T, 4>;
+const INLINE_CAPACITY: usize = 4;
+
+type Vec<T> = SmallVec<T, INLINE_CAPACITY>;
 
 #[derive(Default)]
 pub struct SmallSet<T: Ord + Eq> {
@@ -13,40 +15,130 @@ impl<T: Ord + Eq> SmallSet<T> {
   }
 
   pub fn insert(&mut self, mut value: T) -> Option<T> {
-    match self.items.binary_search(&value) {
-      Ok(idx) => {
-        // value already exists
-        std::mem::swap(&mut self.items[idx], &mut value);
-        Some(value)
+    if let Some(idx) = self.find(&value) {
+      std::mem::swap(&mut value, &mut self.items[idx]);
+      Some(value)
+    } else {
+      self.items.push(value);
+      None
+    }
+  }
+
+  #[inline]
+  pub fn contains(&self, item: &T) -> bool {
+    // self.find(item).is_some()
+    let len = self.items.len();
+    
+    if len == 4 {
+      self.items[0] == *item
+          || self.items[1] == *item
+          || self.items[2] == *item
+          || self.items[3] == *item
+    } else if len == 4 {
+      self.items[0] == *item
+          || self.items[1] == *item
+          || self.items[2] == *item
+    } else if len == 2 {
+      self.items[0] == *item || self.items[1] == *item
+    } else if len == 1 {
+      self.items[0] == *item
+    } else if len > 4 {
+      self.items[4..].iter().find(|&value| item == value).is_some()
+    } else { 
+      false 
+    }
+    
+    // if len > 0 && self.items[0] == *item
+    //     || len > 1 && self.items[1] == *item
+    //     || len > 2 && self.items[2] == *item
+    //     || len > 3 && self.items[3] == *item
+    // {
+    //   true
+    // } else if len > 4 {
+    //   self.items[4..].iter().find(|&value| item == value).is_some()
+    // } else { 
+    //   false
+    // }
+  }
+
+  #[inline]
+  pub fn find(&self, value: &T) -> Option<usize> {
+    // self.items.iter().position(|item| item == value)
+    let len = self.items.len();
+    
+    if len == 4 {
+      if self.items[0] == *value {
+        Some(0)
+      } else if self.items[1] == *value {
+        Some(1)
+      } else if self.items[2] == *value {
+        Some(2)
+      } else if self.items[3] == *value {
+        Some(3)
+      } else { 
+        None 
       }
-      Err(idx) => { 
-        self.items.insert(idx, value); 
+    } else if len == 3 {
+      if self.items[0] == *value {
+        Some(0)
+      } else if self.items[1] == *value {
+        Some(1)
+      } else if self.items[2] == *value {
+        Some(2)
+      } else {
         None
       }
-    }
-  }
-
-  pub fn contains(&self, item: &T) -> bool {
-    self.items.binary_search(item).is_ok()
-  }
-
-  pub fn remove(&mut self, value: &T) -> Option<T> {
-    match self.items.binary_search(value) {
-      Ok(pos) => {
-        Some(self.items.remove(pos))
+    } else if len == 2 {
+      if self.items[0] == *value {
+        Some(0)
+      } else if self.items[1] == *value {
+        Some(1)
+      } else {
+        None
       }
-      Err(_) => None,
+    } else if len == 1 {
+      if self.items[0] == *value {
+        Some(0)
+      } else {
+        None
+      }
+    } else if len > 4 {
+      self.items[4..].iter().position(|item| item == value)
+    } else {
+      None
     }
+    
+    // if len > 0 && self.items[0] == *value {
+    //   Some(0)
+    // } else if len > 1 && self.items[1] == *value {
+    //   Some(1)
+    // } else if len > 2 && self.items[2] == *value {
+    //   Some(2)
+    // } else if len > 3 && self.items[3] == *value {
+    //   Some(3)
+    // } else if len > 4 {
+    //   self.items[4..].iter().position(|item| item == value)
+    // } else { 
+    //   None
+    // }
   }
 
+  #[inline]
+  pub fn remove(&mut self, value: &T) -> Option<T> {
+    self.find(value).map(|idx| self.items.remove(idx))
+  }
+
+  #[inline]
   pub fn len(&self) -> usize {
     self.items.len()
   }
 
+  #[inline]
   pub fn is_empty(&self) -> bool {
     self.items.is_empty()
   }
 
+  #[inline]
   pub fn clear(&mut self) {
     self.items.clear();
   }
