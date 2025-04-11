@@ -14,115 +14,77 @@ impl<T: Ord + Eq> SmallSet<T> {
     SmallSet { items: Vec::new() }
   }
 
-  pub fn insert(&mut self, mut value: T) -> Option<T> {
-    if let Some(idx) = self.find(&value) {
-      std::mem::swap(&mut value, &mut self.items[idx]);
-      Some(value)
+  /// inserts the `value` into `self`. If the value already exists, the previous instance is returned. (This is only 
+  /// meaningful for types that can be equal without being identical.)
+  pub fn insert(&mut self, value: T) -> Option<T> {
+    let len = self.items.len();
+
+    if len > 0 && self.items[0] == value {
+      Some(std::mem::replace(&mut self.items[0], value))
+    } else if len > 1 && self.items[1] == value {
+      Some(std::mem::replace(&mut self.items[1], value))
+    } else if len > 2 && self.items[2] == value {
+      Some(std::mem::replace(&mut self.items[2], value))
+    } else if len > 3 && self.items[3] == value {
+      Some(std::mem::replace(&mut self.items[3], value))
+    } else if len > 4 {
+      match self.items[4..].iter().position(|item| *item == value) {
+        Some(idx) => {
+          Some(std::mem::replace(&mut self.items[idx+4], value))
+        }
+        None => {
+          self.items.push(value);
+          None
+        }
+      }
     } else {
       self.items.push(value);
       None
     }
+    
   }
 
+  /// Returns `true` if `self` contains `item`; `false` otherwise. 
   #[inline]
   pub fn contains(&self, item: &T) -> bool {
     // self.find(item).is_some()
     let len = self.items.len();
     
-    if len == 4 {
-      self.items[0] == *item
-          || self.items[1] == *item
-          || self.items[2] == *item
-          || self.items[3] == *item
-    } else if len == 4 {
-      self.items[0] == *item
-          || self.items[1] == *item
-          || self.items[2] == *item
-    } else if len == 2 {
-      self.items[0] == *item || self.items[1] == *item
-    } else if len == 1 {
-      self.items[0] == *item
+    if len > 0 && self.items[0] == *item
+        || len > 1 && self.items[1] == *item
+        || len > 2 && self.items[2] == *item
+        || len > 3 && self.items[3] == *item
+    {
+      true
     } else if len > 4 {
-      self.items[4..].iter().find(|&value| item == value).is_some()
+      self.items[4..].iter().any(|value| item == value)
     } else { 
-      false 
+      false
     }
-    
-    // if len > 0 && self.items[0] == *item
-    //     || len > 1 && self.items[1] == *item
-    //     || len > 2 && self.items[2] == *item
-    //     || len > 3 && self.items[3] == *item
-    // {
-    //   true
-    // } else if len > 4 {
-    //   self.items[4..].iter().find(|&value| item == value).is_some()
-    // } else { 
-    //   false
-    // }
   }
 
+  /// Returns the index of `value` if found.
   #[inline]
   pub fn find(&self, value: &T) -> Option<usize> {
     // self.items.iter().position(|item| item == value)
     let len = self.items.len();
     
-    if len == 4 {
-      if self.items[0] == *value {
-        Some(0)
-      } else if self.items[1] == *value {
-        Some(1)
-      } else if self.items[2] == *value {
-        Some(2)
-      } else if self.items[3] == *value {
-        Some(3)
-      } else { 
-        None 
-      }
-    } else if len == 3 {
-      if self.items[0] == *value {
-        Some(0)
-      } else if self.items[1] == *value {
-        Some(1)
-      } else if self.items[2] == *value {
-        Some(2)
-      } else {
-        None
-      }
-    } else if len == 2 {
-      if self.items[0] == *value {
-        Some(0)
-      } else if self.items[1] == *value {
-        Some(1)
-      } else {
-        None
-      }
-    } else if len == 1 {
-      if self.items[0] == *value {
-        Some(0)
-      } else {
-        None
-      }
+    if len > 0 && self.items[0] == *value {
+      Some(0)
+    } else if len > 1 && self.items[1] == *value {
+      Some(1)
+    } else if len > 2 && self.items[2] == *value {
+      Some(2)
+    } else if len > 3 && self.items[3] == *value {
+      Some(3)
     } else if len > 4 {
-      self.items[4..].iter().position(|item| item == value)
-    } else {
+      self.items[4..].iter().position(|item| item == value).map(|idx| idx + 4)
+    } else { 
       None
     }
-    
-    // if len > 0 && self.items[0] == *value {
-    //   Some(0)
-    // } else if len > 1 && self.items[1] == *value {
-    //   Some(1)
-    // } else if len > 2 && self.items[2] == *value {
-    //   Some(2)
-    // } else if len > 3 && self.items[3] == *value {
-    //   Some(3)
-    // } else if len > 4 {
-    //   self.items[4..].iter().position(|item| item == value)
-    // } else { 
-    //   None
-    // }
   }
 
+  /// If `self` contains `value`, it is removed and returned.
   #[inline]
   pub fn remove(&mut self, value: &T) -> Option<T> {
     self.find(value).map(|idx| self.items.remove(idx))
@@ -227,6 +189,26 @@ mod tests {
     assert!(set.is_empty());
   }
 
+  #[test]
+  fn find_values() {
+    let mut set = SmallSet::new();
+    set.insert(1); // idx=0
+    set.insert(1); // idx=0
+    set.insert(2); // idx=1
+    set.insert(4); // idx=2
+    set.insert(3); // idx=3
+    set.insert(5); // idx=4
+    set.insert(6); // idx=5
+    set.insert(7); // idx=6
+
+    assert_eq!(set.find(&1), Some(0));
+    assert_eq!(set.find(&4), Some(2));
+    assert_eq!(set.find(&3), Some(3));
+    assert_eq!(set.find(&6), Some(5));
+
+  }
+  
+  
   #[test]
   fn test_iter() {
     let mut set = SmallSet::new();

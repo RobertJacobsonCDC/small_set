@@ -13,13 +13,46 @@ impl<K: Ord + Eq, V> SmallMap<K, V> {
     SmallMap { items: Vec::new() }
   }
 
-  pub fn insert(&mut self, key: K, value: V) -> Option<V> {
-    if let Some((_k, v)) = self.items.iter_mut().find(|(k, _v)| *k == key) {
-      Some(std::mem::replace(v, value))
+  pub fn insert(&mut self, key: K, value: V) -> Option<(K, V)> {
+    // if let Some((_k, v)) = self.items.iter_mut().find(|(k, _v)| *k == key) {
+    //   Some(std::mem::replace(v, value))
+    // } else {
+    //   self.items.push((key, value));
+    //   None
+    // }
+    
+    // match self.find_key(&key) {
+    //   Some(index) => {
+    //     Some(std::mem::replace(&mut self.items[index], (key, value)))
+    //   }
+    //   None => {
+    //     self.items.push((key, value));
+    //     None
+    //   }
+    // }
+
+    let len = self.items.len();
+    if len > 0 && self.items[0].0 == key {
+      Some(std::mem::replace(&mut self.items[0], (key, value)))
+    } else if len > 1 && self.items[1].0 == key {
+      Some(std::mem::replace(&mut self.items[1], (key, value)))
+    } else if len > 2 && self.items[2].0 == key {
+      Some(std::mem::replace(&mut self.items[2], (key, value)))
+    } else if len > 3 && self.items[3].0 == key {
+      Some(std::mem::replace(&mut self.items[3], (key, value)))
+    } else if len > 4  {
+      if let Some(kv) = self.items[4..].iter_mut().find(|(k, _v)| *k == key) {
+        Some(std::mem::replace(kv, (key, value)))
+      } else {
+        self.items.push((key, value));
+        None
+      }
     } else {
       self.items.push((key, value));
       None
     }
+    
+
   }
 
   // #[inline]
@@ -27,60 +60,19 @@ impl<K: Ord + Eq, V> SmallMap<K, V> {
     // self.items.iter().find(|(k, _)| k == key).map(|(_, v)| v)
     let len = self.items.len();
 
-    if len == 4 {
-      if self.items[0].0 == *key {
-        Some(&self.items[0].1)
-      } else if self.items[1].0 == *key {
-        Some(&self.items[1].1)
-      } else if self.items[2].0 == *key {
-        Some(&self.items[2].1)
-      } else if self.items[3].0 == *key {
-        Some(&self.items[3].1)
-      } else {
-        None
-      }
-    } else if len == 3 {
-      if self.items[0].0 == *key {
-        Some(&self.items[0].1)
-      } else if self.items[1].0 == *key {
-        Some(&self.items[1].1)
-      } else if self.items[2].0 == *key {
-        Some(&self.items[2].1)
-      } else {
-        None
-      }
-    } else if len == 2 {
-      if self.items[0].0 == *key {
-        Some(&self.items[0].1)
-      } else if self.items[1].0 == *key {
-        Some(&self.items[1].1)
-      } else {
-        None
-      }
-    } else if len == 1 && self.items[0].0 == *key {
+    if len > 0 && self.items[0].0 == *key {
       Some(&self.items[0].1)
+    } else if len > 1 && self.items[1].0 == *key {
+      Some(&self.items[1].1)
+    } else if len > 2 && self.items[2].0 == *key {
+      Some(&self.items[2].1)
+    } else if len > 3 && self.items[3].0 == *key {
+      Some(&self.items[3].1)
     } else if len > 4 {
-      self.items[4..]
-          .iter()
-          .find(|(k, _)| k == key)
-          .map(|(_, v)| v)
+      self.items[4..].iter().find(|(k, _)| k == key).map(|(_, v)| v)
     } else {
       None
     }
-
-    // if len > 0 && self.items[0].0 == *key {
-    //   Some(&self.items[0].1)
-    // } else if len > 1 && self.items[1].0 == *key {
-    //   Some(&self.items[1].1)
-    // } else if len > 2 && self.items[2].0 == *key {
-    //   Some(&self.items[2].1)
-    // } else if len > 3 && self.items[3].0 == *key {
-    //   Some(&self.items[3].1)
-    // } else if len > 4 {
-    //   self.items[4..].iter().find(|(k, _)| k == key).map(|(_, v)| v)
-    // } else {
-    //   None
-    // }
   }
 
   #[inline]
@@ -93,85 +85,31 @@ impl<K: Ord + Eq, V> SmallMap<K, V> {
     // self.find_key(key).is_some()
     let len = self.items.len();
 
-    if len == 4 {
-      self.items[0].0 == *key
-          || self.items[1].0 == *key
-          || self.items[2].0 == *key
-          || self.items[3].0 == *key
-    } else if len == 3 {
-      self.items[0].0 == *key || self.items[1].0 == *key || self.items[2].0 == *key
-    } else if len == 2 {
-      self.items[0].0 == *key || self.items[1].0 == *key
-    } else if len == 1 && self.items[0].0 == *key {
-      true
-    } else if len > 4 {
-      self.items[4..]
-          .iter()
-          .find(|(k, _)| k == key)
-          .map(|(_, v)| v)
-          .is_some()
-    } else {
-      false
-    }
+    len > 0 && self.items[0].0 == *key
+    || len > 1 && self.items[1].0 == *key
+    || len > 2 && self.items[2].0 == *key
+    || len > 3 && self.items[3].0 == *key
+    || len > 4 && self.items[4..].iter().find(|(k, _)| k == key).map(|(_, v)| v).is_some()
+
   }
 
   // #[inline]
   pub fn find_key(&self, key: &K) -> Option<usize> {
+    // self.items.iter().position(|(k, _v)| key == k)
     let len = self.items.len();
-
-    if len == 4 {
-      if self.items[0].0 == *key {
-        Some(0)
-      } else if self.items[1].0 == *key {
-        Some(1)
-      } else if self.items[2].0 == *key {
-        Some(2)
-      } else if self.items[3].0 == *key {
-        Some(3)
-      } else {
-        None
-      }
-    } else if len == 3 {
-      if self.items[0].0 == *key {
-        Some(0)
-      } else if self.items[1].0 == *key {
-        Some(1)
-      } else if self.items[2].0 == *key {
-        Some(2)
-      } else {
-        None
-      }
-    } else if len == 2 {
-      if self.items[0].0 == *key {
-        Some(0)
-      } else if self.items[1].0 == *key {
-        Some(1)
-      } else {
-        None
-      }
-    } else if len == 1 && self.items[0].0 == *key {
+    if len > 0 && self.items[0].0 == *key {
       Some(0)
+    } else if len > 1 && self.items[1].0 == *key {
+      Some(1)
+    } else if len > 2 && self.items[2].0 == *key {
+      Some(2)
+    } else if len > 3 && self.items[3].0 == *key {
+      Some(3)
     } else if len > 4 {
-      self.items[4..].iter().position(|(k, _)| k == key)
+      self.items[4..].iter().position(|(k, _)| key == k)
     } else {
       None
     }
-
-    // self.items.iter().position(|(k, _v)| key == k)
-    // let len = self.items.len();
-    // if len > 0 && self.items[0].0 == *key {
-    //   Some(0)
-    // } else if len > 1 && self.items[1].0 == *key {
-    //   Some(1)
-    // } else if len > 2 && self.items[2].0 == *key {
-    //   Some(2)
-    // } else if len > 3 && self.items[3].0 == *key {
-    //   Some(3)
-    // } else if len > 4 {
-    //   self.items[4..].iter().position(|(k, _)| key == k)
-    // } else {
-    //   None
-    // }
   }
 
   #[inline]
@@ -258,7 +196,7 @@ mod tests {
     map.insert(2, "b");
 
     // Update value for an existing key
-    assert_eq!(map.insert(1, "updated"), Some("a"));
+    assert_eq!(map.insert(1, "updated"), Some((1, "a")));
 
     // Verify the value has been updated
     assert_eq!(map.get(&1), Some(&"updated"));
