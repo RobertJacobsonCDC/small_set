@@ -1,6 +1,7 @@
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use rand::{seq::SliceRandom, rng};
-use std::collections::{HashSet, HashMap};
+pub use rustc_hash::FxHashMap as HashMap;
+pub use rustc_hash::FxHashSet as HashSet;
 use small_set::SmallSet;
 use small_set::SmallMap;
 
@@ -23,12 +24,12 @@ fn bench_small_set(c: &mut Criterion) {
       container.clear();
     })
   });
-  
+
   c.bench_function("HashSet creation", |b| {
     let mut container = Vec::with_capacity(ELEMENT_COUNT as usize);
     b.iter(|| {
       for _ in 0..ELEMENT_COUNT {
-        let mut set = HashSet::new();
+        let mut set = HashSet::default();
         set.insert(1u32);
         container.push(set);
       }
@@ -47,7 +48,7 @@ fn bench_small_set(c: &mut Criterion) {
   });
 
   c.bench_function("HashSet insert", |b| {
-    let mut set = HashSet::new();
+    let mut set = HashSet::default();
     b.iter(|| {
       for n in numbers.iter() {
         black_box(set.insert(*n));
@@ -70,7 +71,7 @@ fn bench_small_set(c: &mut Criterion) {
   });
 
   c.bench_function("HashSet contains", |b| {
-    let mut set = HashSet::new();
+    let mut set = HashSet::default();
     for n in numbers[..(ELEMENT_COUNT/2) as usize].iter() {
       set.insert(*n);
     }
@@ -105,14 +106,14 @@ fn bench_small_map(c: &mut Criterion) {
     let mut container = Vec::with_capacity(ELEMENT_COUNT as usize);
     b.iter(|| {
       for _ in 0..ELEMENT_COUNT {
-        let mut set = HashMap::new();
+        let mut set = HashMap::default();
         set.insert(1u32, 2u32);
         container.push(set);
       }
       container.clear();
     })
   });
-  
+
   c.bench_function("SmallMap insert", |b| {
     let mut map = SmallMap::new();
     b.iter(|| {
@@ -124,7 +125,7 @@ fn bench_small_map(c: &mut Criterion) {
   });
 
   c.bench_function("HashMap insert", |b| {
-    let mut map = HashMap::new();
+    let mut map = HashMap::default();
     b.iter(|| {
       for (m, n) in numbers.iter().enumerate() {
         black_box(map.insert(*n, m));
@@ -147,7 +148,7 @@ fn bench_small_map(c: &mut Criterion) {
   });
 
   c.bench_function("HashMap get", |b| {
-    let mut map = HashMap::new();
+    let mut map = HashMap::default();
     for (m, n) in numbers[..(ELEMENT_COUNT/2) as usize].iter().enumerate() {
       map.insert(m as u32, *n);
     }
