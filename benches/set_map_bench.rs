@@ -62,7 +62,7 @@ fn bench_small_set(c: &mut Criterion) {
     for n in numbers[..(ELEMENT_COUNT/2) as usize].iter() {
       set.insert(*n);
     }
-    set.clear();
+    // set.clear();
     b.iter(|| {
       for n in 0..ELEMENT_COUNT {
         black_box(set.contains(&n));
@@ -75,7 +75,7 @@ fn bench_small_set(c: &mut Criterion) {
     for n in numbers[..(ELEMENT_COUNT/2) as usize].iter() {
       set.insert(*n);
     }
-    set.clear();
+    // set.clear();
     b.iter(|| {
       for n in 0..ELEMENT_COUNT {
         black_box(set.contains(&n));
